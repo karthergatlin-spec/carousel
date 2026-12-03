@@ -1,6 +1,6 @@
 # CAROUSEL
 
-**C**amera **A**ppraises **R**andom **O**ld **U**nclaimed **S**tuff, **E**arns **L**oot · by Lost & Found
+**C**amera **A**ppraises **R**andom **O**ld **U**nclaimed **S**tuff, **E**arns **L**oot · by Lost & Found Pros
 
 Take a photo of an item. CAROUSEL identifies it, searches eBay for comparable listings, and gives you the best eBay price plus a discount plan (when to drop the price, and to what).
 
