@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAROUSEL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<style>
+/* VOICE: a fast floor tool: one photo, one price, no clutter.
+   IDEA: a resale price tag on a Swiss timetable board: the big price is the tag, the discount weeks hang below like departures.
+   PICTURE: the photo beside a huge red price, then the discount timeline; the class math lives on its own tabs.
+   COLOUR and TYPE: white, black, one grey, signal red #e4002b for prices; Archivo wide 800 + Archivo.
+   LAYOUT: title bar, scrolling tabs, one column on phones, two on wide screens. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e3e3e3,#262626);--soft:light-dark(#f5f5f5,#171717);--red:#e4002b;--grn:light-dark(#0a7d3b,#4cc27a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{padding:16px max(4vw,16px) 10px;border-top:6px solid var(--ink)}
+h1{margin:0;font-size:clamp(28px,4vw,40px);line-height:1.05;font-weight:800;font-stretch:112%}
+.sub{margin:4px 0 0;color:var(--mut);font-size:14px}
+.tabs{display:flex;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5;padding:0 max(4vw,16px);gap:2px;overflow-x:auto;scrollbar-width:none}
+.tabs a{display:flex;align-items:center;min-height:48px;color:var(--mut);font:600 15px Archivo,sans-serif;border-bottom:3px solid transparent;padding:0 10px;text-decoration:none;white-space:nowrap;flex:none}
+.tabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--ink)}
+.tabs a .n{font-size:12px;background:var(--red);color:#fff;border-radius:9px;padding:0 6px;margin-left:5px}
+main{padding:18px max(4vw,16px) 48px;max-width:1180px}
+.view[hidden]{display:none}
+h2{margin:0 0 6px;font-size:24px;font-weight:800;font-stretch:112%;line-height:1.1}
+h3{margin:22px 0 6px;font-size:16px;font-weight:800}
+.lead{margin:0 0 14px;color:var(--mut);font-size:15px;max-width:68ch}
+.grid{display:grid;gap:26px}@media(min-width:900px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.snap{display:grid;place-items:center;text-align:center;border:2px dashed var(--mut);border-radius:6px;min-height:200px;padding:20px;cursor:pointer;position:relative;background:var(--soft)}
+.snap input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.snap b{display:block;font-size:24px;font-weight:800;font-stretch:112%}.snap span{color:var(--mut);font-size:14px}
+.snap svg{width:56px;height:56px;stroke:var(--ink);fill:none;stroke-width:2;margin-bottom:6px}
+.photo{width:100%;max-height:320px;object-fit:contain;border-radius:6px;background:var(--soft);display:block}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+input,select,textarea{width:100%;min-height:44px;font:16px Archivo,sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}.f3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font:700 15px Archivo,sans-serif;border-radius:4px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.ghost{background:none;color:var(--ink)}.btn.red{background:var(--red);border-color:var(--red);color:#fff}.btn:disabled{opacity:.4;cursor:default}
+.tag{border-top:6px solid var(--red);padding-top:10px;margin-top:4px}
+.big{display:block;font-size:clamp(56px,11vw,92px);line-height:.95;font-weight:800;font-stretch:112%;color:var(--red);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.kv{display:flex;flex-wrap:wrap;gap:6px 26px;margin:10px 0 2px}
+.kv div{font-size:13px;color:var(--mut)}.kv b{display:block;font-size:24px;font-weight:800;font-stretch:112%;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tl{list-style:none;margin:8px 0 0;padding:0;border-top:2px solid var(--ink)}
+.tl li{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line)}
+.tl .w{font-weight:800;font-stretch:112%}.tl .p{font-size:22px;font-weight:800;font-stretch:112%;font-variant-numeric:tabular-nums}.tl .c{font-size:13px;color:var(--mut);text-align:right}
+.tl .off{font-size:12px;font-weight:700;color:var(--red);border:1px solid var(--red);border-radius:2px;padding:0 4px;margin-left:6px;vertical-align:3px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chips span{border:1px solid var(--line);border-radius:3px;padding:2px 8px;font-size:14px;font-variant-numeric:tabular-nums}
+.srcs{display:grid;gap:4px;margin-top:8px;font-size:14px}.srcs a{color:var(--ink)}
+.note{font-size:13px;color:var(--mut);margin-top:16px;border-top:1px solid var(--line);padding-top:10px;max-width:72ch}
+.why{margin:6px 0 0;padding-left:18px;font-size:15px}.why li{margin:3px 0}
+.box{border:1px solid var(--line);border-radius:4px;padding:12px 14px;margin-top:14px}
+.warn{color:var(--red);font-weight:700}
+.status{font-size:14px;color:var(--mut);margin:10px 0}.status.busy::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--red);margin-right:8px;animation:p 1s infinite}
+@keyframes p{50%{opacity:.2}}
+.fig{position:relative;height:260px;margin-top:8px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--ink);padding:6px 6px 6px 0;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:8px 6px 8px 0;vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.best{color:var(--red);font-weight:800}
+.scroll{overflow-x:auto}
+.thumb{width:44px;height:44px;object-fit:cover;border-radius:3px;display:block;background:var(--soft)}
+.pill{font-size:12px;font-weight:700;border:1px solid var(--ink);border-radius:10px;padding:1px 8px;cursor:pointer;background:none;color:var(--ink);min-height:28px}
+.pill.sold{background:var(--ink);color:var(--bg)}
+.meter{height:14px;background:var(--soft);border:1px solid var(--line);border-radius:2px;overflow:hidden;margin:6px 0}.meter i{display:block;height:100%;background:var(--ink)}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:4px;font-weight:700;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s;max-width:92vw}.toast.on{opacity:1}
+.empty{padding:30px 0;color:var(--mut)}
+@media(max-width:600px){.f3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tl li{grid-template-columns:6em minmax(0,1fr) auto}table{font-size:13px}.hide-s{display:none}}
+@media(prefers-reduced-motion:reduce){.status.busy::before{animation:none}.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>CAROUSEL</h1>
+  <p class="sub"><b>C</b>amera <b>A</b>ppraises <b>R</b>andom <b>O</b>ld <b>U</b>nclaimed <b>S</b>tuff, <b>E</b>arns <b>L</b>oot · by Lost &amp; Found</p>
+</header>
+<nav class="tabs" aria-label="Sections">
+  <a href="#home" data-t="home">Home</a>
+  <a href="#list" data-t="list">My list<span class="n" id="listN" hidden></span></a>
+  <a href="#curve" data-t="curve">Price curve</a>
+  <a href="#whatif" data-t="whatif">What-if</a>
+  <a href="#fast" data-t="fast">Sell fast</a>
+  <a href="#space" data-t="space">Space</a>
+  <a href="#settings" data-t="settings">Settings</a>
+</nav>
+<main>
+<section class="view" id="v-home">
+  <div class="grid">
+    <div>
+      <label class="snap" id="snapBox"><input type="file" id="cam" accept="image/*"><span><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 16h8l4-6h12l4 6h8v24H6z"/><circle cx="24" cy="27" r="8"/></svg><b>Take a photo</b><span>or choose one from your phone</span></span></label>
+      <img class="photo" id="photo" alt="Your photo" hidden>
+      <label for="hint">What is it? <span class="mut" style="font-weight:400">(optional, helps the lookup)</span></label>
+      <input id="hint" placeholder="e.g. Sony headphones, black, some wear">
+      <div class="row"><button class="btn" id="lookBtn" disabled>Look it up</button><button class="btn ghost" id="newBtn" hidden>New item</button></div>
+      <div class="status" id="status"></div>
+      <div class="box" id="sampleBox"><b style="font-size:14px">No photo handy?</b> Try a sample item:
+        <select id="samplePick" style="margin-top:6px"><option value="">Choose a sample…</option></select></div>
+      <div id="details" hidden>
+        <h3>Item</h3>
+        <label for="iName">Description</label><input id="iName">
+        <div class="f2">
+          <div><label for="iBrand">Brand</label><input id="iBrand"></div>
+          <div><label for="iModel">Model</label><input id="iModel"></div>
+        </div>
+        <div class="f3">
+          <div><label for="iCost">Your cost ($)</label><input id="iCost" type="number" min="0" step="0.01" inputmode="decimal"></div>
+          <div><label for="iShip">Buyer pays shipping ($)</label><input id="iShip" type="number" min="0" step="0.01" inputmode="decimal"></div>
+          <div><label for="iSize">Size on shelf</label><select id="iSize"></select></div>
+        </div>
+        <label for="iCond">Condition notes</label><input id="iCond">
+        <h3>Market prices <span class="mut" style="font-weight:400;font-size:13px" id="compsSrc"></span></h3>
+        <div class="chips" id="comps"></div>
+        <div class="srcs" id="srcList"></div>
+        <label for="iComps" style="margin-top:12px">Edit prices (comma separated, item price only)</label>
+        <input id="iComps" inputmode="decimal">
+      </div>
+    </div>
+    <div id="answer"><div class="empty">Your price shows up here after the lookup.</div></div>
+  </div>
+</section>
+
+<section class="view" id="v-list" hidden>
+  <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><h2>My list</h2><span class="mut" id="listInfo" style="font-size:14px"></span></div>
+  <p class="lead">Everything you've priced. Copy it into Excel anytime: tap Copy, then paste into cell A1.</p>
+  <div class="row" style="margin-top:0"><button class="btn red" id="copyBtn">Copy for Excel</button><span class="mut" id="copyInfo" style="font-size:14px"></span></div>
+  <div class="scroll" style="margin-top:14px"><table id="listTbl"></table></div>
+  <p class="note" id="saveNote"></p>
+</section>
+
+<section class="view" id="v-curve" hidden>
+  <h2>Price curve</h2>
+  <p class="lead" id="curveLead">Price an item on Home first.</p>
+  <div class="grid">
+    <div><h3 style="margin-top:0">1 · Chance it sells (trendline fit, Ch 11)</h3>
+      <p class="lead" style="margin:0">Each dot is a market price, lined up from cheapest to priciest. The red curve is the fitted trendline: priced at a dot's level, that share of listings is cheaper than yours.</p>
+      <div class="fig"><svg id="cdf" role="img" aria-label="Fitted chance-it-sells curve"></svg></div><p id="fitEq" style="margin:4px 0 0;font-size:15px"></p></div>
+    <div><h3 style="margin-top:0">2 · Expected profit by starting price (nonlinear program, Ch 11)</h3>
+      <p class="lead" style="margin:0">Higher price, more profit per sale but lower chance of selling, plus shelf costs while it waits. Discounts are optimized for every starting price. The peak is your price.</p>
+      <div class="fig"><svg id="prof" role="img" aria-label="Expected profit by starting price"></svg></div><p id="profEq" style="margin:4px 0 0;font-size:15px"></p></div>
+  </div>
+  <div class="box"><b>The model in one line</b><p style="margin:6px 0 0;font-size:15px">Maximize Σ over weeks of P(still unsold) × [ weekly sale chance × (price − eBay fee − your cost) − (1 − sale chance) × shelf cost ], choosing the starting price and one discount step per week at most (a shortest-path / dynamic program over weeks, Ch 9, with yes/no steps, Ch 10).</p></div>
+</section>
+
+<section class="view" id="v-whatif" hidden>
+  <h2>What-if</h2>
+  <p class="lead" id="wiLead">Price an item on Home first.</p>
+  <div id="wiBody"></div>
+</section>
+
+<section class="view" id="v-fast" hidden>
+  <h2>Sell fast</h2>
+  <p class="lead">A chance constraint (Ch 8): the most profitable single price that still sells within your deadline often enough.</p>
+  <div class="f2" style="max-width:520px">
+    <div><label for="fPct">Chance it sells (%)</label><input id="fPct" type="number" min="10" max="99" value="80" inputmode="numeric"></div>
+    <div><label for="fDays">Within (days)</label><input id="fDays" type="number" min="7" max="84" step="7" value="14" inputmode="numeric"></div>
+  </div>
+  <div id="fastBody" style="margin-top:14px"><p class="mut">Price an item on Home first.</p></div>
+</section>
+
+<section class="view" id="v-space" hidden>
+  <h2>Space</h2>
+  <p class="lead">Rent and utilities turned into a shelf cost, and what your space is worth (resource allocation and shadow price, Ch 6 and Ch 8).</p>
+  <div id="spaceBody"></div>
+</section>
+
+<section class="view" id="v-settings" hidden>
+  <h2>Settings</h2>
+  <p class="lead">Your numbers. Changes apply to every price right away.</p>
+  <h3>Facility</h3>
+  <div class="f3">
+    <div><label for="sRent">Rent per month ($)</label><input id="sRent" type="number" min="0" inputmode="decimal"></div>
+    <div><label for="sUtil">Utilities per month ($)</label><input id="sUtil" type="number" min="0" inputmode="decimal"></div>
+    <div><label for="sSqft">Storage space (sq ft)</label><input id="sSqft" type="number" min="1" inputmode="numeric"></div>
+  </div>
+  <h3>Shelf space per item (sq ft)</h3>
+  <div class="f3" id="sizeInputs"></div>
+  <h3>eBay</h3>
+  <div class="f3">
+    <div><label for="sFee">Final value fee (%)</label><input id="sFee" type="number" min="0" max="40" step="0.1" inputmode="decimal"></div>
+    <div><label for="sOrder">Per-order fee over $10 ($)</label><input id="sOrder" type="number" min="0" step="0.05" inputmode="decimal"></div>
+    <div><label for="sTax">Avg. sales tax (%)</label><input id="sTax" type="number" min="0" max="15" step="0.1" inputmode="decimal"></div>
+  </div>
+  <p class="mut" style="font-size:13px;margin:4px 0 0">eBay charges its fee on the item price plus shipping and sales tax, plus $0.30 per order at $10 or less.</p>
+  <h3>Selling</h3>
+  <div class="f3">
+    <div><label for="sW">Weekly sale chance when cheapest (%)</label><input id="sW" type="number" min="5" max="95" inputmode="numeric"></div>
+    <div><label for="sWeeks">Weeks to sell</label><input id="sWeeks" type="number" min="2" max="26" inputmode="numeric"></div>
+    <div><label for="sHold">Weeks before first discount</label><input id="sHold" type="number" min="0" max="8" inputmode="numeric"></div>
+    <div><label for="sSalv">If unsold, it's worth ($)</label><input id="sSalv" type="number" min="0" step="0.5" inputmode="decimal"></div>
+    <div><label for="sCost">Default cost per item ($)</label><input id="sCost" type="number" min="0" step="0.01" inputmode="decimal"></div>
+  </div>
+  <h3>Claude API</h3>
+  <label for="sKey">Company API key</label>
+  <input id="sKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
+  <div class="f2">
+    <div><label for="sModel">Model</label><select id="sModel"><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (recommended)</option><option value="claude-haiku-5-5">Claude Haiku 5.5 (cheapest)</option><option value="claude-opus-5-5">Claude Opus 5.5 (most careful)</option></select></div>
+    <div><label for="sScope">Search</label><select id="sScope"><option value="ebay">eBay only</option><option value="web">Whole web</option></select></div>
+  </div>
+  <div class="row"><button class="btn ghost" id="testKey">Test connection</button><button class="btn ghost" id="forgetKey">Remove key from this device</button></div>
+  <p class="mut" id="keyInfo" style="font-size:13px;margin:6px 0 0"></p>
+  <p class="mut" style="font-size:13px;margin:6px 0 0">The key is saved only on this device and sent only to Anthropic. Set a monthly spending limit in the Claude Console, and create a new key there if a phone is lost. Each lookup costs a few cents.</p>
+  <div class="row"><button class="btn ghost" id="resetBtn">Reset to defaults</button></div>
+</section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=v=>(v<0?'−$':'$')+Math.abs(v).toFixed(2),k$=v=>(v<0?'−$':'$')+Math.abs(Math.round(v)).toLocaleString();
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function toast(t){const e=$('#toast');e.textContent=t;e.className='toast on';clearTimeout(toast.h);toast.h=setTimeout(()=>e.className='toast',1800)}
+const CATS=['Clothing','Shoes','Electronics','Home goods','Toys','Hardware & tools','Sports & outdoors','Jewelry & accessories','Books & media','Furniture','Other'];
+const SIZES=[['S','Small'],['M','Medium'],['L','Large'],['XL','Extra large']];
+const DEF={model:'claude-sonnet-5-5',scope:'ebay',rent:2700,util:200,sqft:1000,size:{S:1,M:3,L:8,XL:20},fee:13.6,order:.40,tax:0,w:60,weeks:8,hold:1,salv:0,cost:5,lastCopied:0};
+let S=JSON.parse(JSON.stringify(DEF));
+const LADDER=[1,.9,.8,.7,.6];
+
+/* ---------- the model ---------- */
+const rp=x=>x>=10?Math.floor(x)+.99:x>=1?Math.floor(x*2)/2+.49:Math.max(.25,Math.round(x*100)/100);
+/* Ch 11 trendline: fit a logistic curve to where each market price ranks (least squares on ln price vs logit of rank) */
+function fitCurve(totals){const t=totals.filter(x=>x>0).sort((a,b)=>a-b),n=t.length;if(n<2)return null;
+  const X=t.map((v,i)=>{const F=(i+.5)/n;return Math.log(F/(1-F))}),Y=t.map(Math.log);
+  const mx=X.reduce((a,b)=>a+b)/n,my=Y.reduce((a,b)=>a+b)/n;let sxy=0,sxx=0,syy=0;
+  for(let i=0;i<n;i++){sxy+=(X[i]-mx)*(Y[i]-my);sxx+=(X[i]-mx)**2;syy+=(Y[i]-my)**2}
+  const sig=Math.max(.04,sxx?sxy/sxx:.2),mu=my-sig*mx,r2=syy?sxy*sxy/(sxx*syy):1;
+  return{mu,sig,r2,pts:t.map((v,i)=>[v,(i+.5)/n]),F:x=>1/(1+Math.exp(-(Math.log(Math.max(x,.01))-mu)/sig))}}
+function setup(it){const fit=fitCurve(it.comps.map(p=>p+(it.compShip??it.ship)));if(!fit)return null;
+  const hw=(S.rent+S.util)/Math.max(1,S.sqft)/30*7*(S.size[it.size]||3),wmax=S.w/100;
+  const net=p=>{const tot=p+it.ship;return p-S.fee/100*tot*(1+S.tax/100)-(tot<=10?.30:S.order)-it.cost};
+  const w=p=>wmax*(1-fit.F(p+it.ship));return{fit,hw,wmax,net,w}}
+/* Ch 9 + Ch 10: each week keep the price or take one more discount step; dynamic program over weeks */
+function planAt(m,p0){const H=S.weeks,K=LADDER.length,price=LADDER.map(f=>rp(p0*f)),wj=price.map(m.w),nj=price.map(m.net);
+  let V=new Array(K).fill(S.salv);const ch=[];
+  for(let t=H-1;t>=0;t--){const NV=[],C=[];for(let i=0;i<K;i++){let best=-Infinity,bj=i;const top=t>=S.hold?Math.min(i+1,K-1):i;
+      for(let j=i;j<=top;j++){const v=wj[j]*nj[j]+(1-wj[j])*(-m.hw+V[j]);if(v>best){best=v;bj=j}}NV.push(best);C.push(bj)}V=NV;ch[t]=C}
+  let i=0,alive=1;const sch=[];for(let t=0;t<H;t++){const j=ch[t][i];alive*=1-wj[j];sch.push({wk:t+1,j,p:price[j],w:wj[j],sold:1-alive});i=j}
+  return{val:V[0],sch,p0:price[0],price}}
+function optimize(it){const m=setup(it);if(!m)return null;const c=it.comps.slice().sort((a,b)=>a-b);
+  const lo=Math.max(.5,c[0]*.5),hi=c[c.length-1]*1.6,grid=[];const seen=new Set();
+  for(let g=0;g<=90;g++){const p=rp(lo+(hi-lo)*g/90);if(seen.has(p))continue;seen.add(p);grid.push({p,r:planAt(m,p)})}
+  let best=grid[0];grid.forEach(x=>{if(x.r.val>best.r.val)best=x});
+  const ok=grid.filter(x=>x.r.val>=best.r.val-Math.max(2,Math.abs(best.r.val)*.05));
+  const s2=best.r.sch[Math.min(1,best.r.sch.length-1)];
+  const fast=sellFast(it,m,S.fastPct||80,S.fastDays||14);
+  return{m,grid,best:best.r,range:[ok[0].p,ok[ok.length-1].p],p2:s2?s2.sold:0,fast}}
+/* Ch 8 chance constraint: best single price with P(sold within n weeks) >= target */
+function staticVal(m,p){let v=0,alive=1;const w=m.w(p),n=m.net(p);for(let t=0;t<S.weeks;t++){v+=alive*(w*n-(1-w)*m.hw);alive*=1-w}return v+alive*S.salv}
+function sellFast(it,m,pct,days){const n=Math.max(1,Math.round(days/7)),c=it.comps.slice().sort((a,b)=>a-b),target=pct/100;let best=null;
+  for(let g=0;g<=160;g++){const p=rp(Math.max(.5,c[0]*.3)+(c[c.length-1]*1.6-c[0]*.3)*g/160),w=m.w(p),P=1-Math.pow(1-w,n);if(P+1e-9<target)continue;const v=staticVal(m,p);if(!best||v>best.v)best={p,v,P,n}}
+  return best}
+
+/* ---------- state ---------- */
+let cur=null,res=null,list=[];
+const sizeSel=$('#iSize');sizeSel.innerHTML=SIZES.map(([k,l])=>'<option value="'+k+'">'+l+'</option>').join('');
+function readItem(){if(!cur)return;const num=(id,d)=>{const v=parseFloat($(id).value);return isFinite(v)&&v>=0?v:d};
+  cur.name=$('#iName').value.trim().slice(0,80)||cur.name;cur.brand=$('#iBrand').value.trim().slice(0,60);cur.model=$('#iModel').value.trim().slice(0,60);cur.cond=$('#iCond').value.trim().slice(0,120);
+  cur.cost=num('#iCost',S.cost);cur.ship=num('#iShip',0);cur.size=sizeSel.value;
+  const cs=$('#iComps').value.split(/[,\s]+/).map(parseFloat).filter(x=>isFinite(x)&&x>0).slice(0,30);if(cs.length>=2)cur.comps=cs}
+function fillForm(){$('#iName').value=cur.name||'';$('#iBrand').value=cur.brand||'';$('#iModel').value=cur.model||'';$('#iCond').value=cur.cond||'';
+  $('#iCost').value=cur.cost.toFixed(2);$('#iShip').value=cur.ship.toFixed(2);sizeSel.value=cur.size||'M';$('#iComps').value=cur.comps.map(p=>p.toFixed(2)).join(', ');$('#details').hidden=false}
+function recompute(){if(!cur)return;readItem();res=optimize(cur);renderAnswer();renderMathTabs()}
+['#iName','#iBrand','#iModel','#iCond','#iCost','#iShip','#iComps'].forEach(id=>$(id).addEventListener('change',recompute));sizeSel.addEventListener('change',recompute);
+
+function renderAnswer(){const A=$('#answer');if(!cur||!res){A.innerHTML='<div class="empty">Your price shows up here after the lookup.</div>';return}
+  const b=res.best,fast=res.fast,title=[cur.brand,cur.model].filter(Boolean).join(' ');
+  $('#comps').innerHTML=cur.comps.slice().sort((a,b)=>a-b).map(p=>'<span>'+money(p)+'</span>').join('');
+  $('#compsSrc').textContent=cur.src==='claude'?(cur.sold?'· from sold listings':'· mostly asking prices'):cur.src==='sample'?'· sample data':'· edited';
+  $('#srcList').innerHTML=cur.sources&&cur.sources.length?'<b style="font-size:13px">Sources</b>'+cur.sources.map(x=>'<a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.title)+(isFinite(x.price)?' · '+money(x.price):'')+'</a>').join('')+(cur.note?'<span class="mut">'+esc(cur.note)+'</span>':''):'';
+  const drops=b.sch.filter((x,i)=>i===0||x.j!==b.sch[i-1].j);
+  A.innerHTML='<div class="tag"><div style="font-size:15px;color:var(--mut)">List on eBay at</div><span class="big">'+money(b.p0)+'</span>'+
+   '<div style="font-size:17px;font-weight:700;margin-top:6px">'+esc(cur.name)+(title?' · '+esc(title):'')+'</div>'+
+   (b.val<0?'<p class="warn" style="margin:8px 0 0">At this cost it\'s expected to lose money even at the best price. Consider bundling it with other items or donating it.</p>':'')+
+   '<div class="kv"><div>Expected profit<b>'+k$(b.val)+'</b></div><div>Sells within 2 weeks<b>'+Math.round(res.p2*100)+'%</b></div><div>Good range<b>'+money(res.range[0])+'–'+money(res.range[1])+'</b></div></div></div>'+
+   '<h3>Discount plan</h3><ol class="tl">'+drops.map((x,k)=>{const nxt=drops[k+1],endWk=nxt?nxt.wk-1:S.weeks,last=b.sch[endWk-1];
+     return '<li><span class="w">'+(x.wk===endWk?'Week '+x.wk:'Weeks '+x.wk+'–'+endWk)+'</span><span class="p">'+money(x.p)+(x.j?'<span class="off">'+Math.round((1-LADDER[x.j])*100)+'% off</span>':'')+'</span><span class="c">'+Math.round(last.sold*100)+'% sold by wk '+endWk+'</span></li>'}).join('')+
+   '<li><span class="w">After wk '+S.weeks+'</span><span class="p" style="font-size:16px">'+(S.salv?'Worth '+money(S.salv):'Donate or bundle')+'</span><span class="c">'+Math.round((1-b.sch[b.sch.length-1].sold)*100)+'% chance</span></li></ol>'+
+   (fast?'<div class="box"><b>Need it gone?</b> '+money(fast.p)+' sells within '+(S.fastDays||14)+' days '+Math.round(fast.P*100)+'% of the time · profit about '+k$(fast.v)+' (<a href="#fast">Sell fast</a>)</div>':'')+
+   '<ul class="why"><li>eBay fee on '+money(b.p0)+' + '+money(cur.ship)+' shipping: '+money(b.p0-res.m.net(b.p0)-cur.cost)+'. You keep '+money(res.m.net(b.p0))+' after your '+money(cur.cost)+' cost.</li><li>Shelf cost while it waits: '+money(res.m.hw)+' a week ('+SIZES.find(s=>s[0]===cur.size)[1].toLowerCase()+', '+S.size[cur.size]+' sq ft).</li><li>Priced against '+cur.comps.length+' market prices (middle '+money(median(cur.comps))+') plus about '+money(cur.compShip??cur.ship)+' shipping, since buyers compare totals.</li></ul>'+
+   '<div class="row"><button class="btn red" id="addBtn">Add to my list</button></div>';
+  $('#addBtn').onclick=addToList}
+const median=a=>{const s=a.slice().sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2};
+
+/* ---------- photo + lookup ---------- */
+let photoBlob=null,photoB64='',thumb='';
+function shrink(file,max,q){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const sc=Math.min(1,max/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);res(cv)};im.src=fr.result};fr.readAsDataURL(file)})}
+$('#cam').onchange=async e=>{const f=e.target.files[0];if(!f||!f.type.startsWith('image/'))return;try{const big=await shrink(f,1024),small=await shrink(f,160);
+  thumb=small.toDataURL('image/jpeg',.7);photoBlob=null;const du=big.toDataURL('image/jpeg',.85);photoB64=du.split(',')[1];$('#photo').src=du;$('#photo').hidden=false;$('#snapBox').hidden=true;$('#lookBtn').disabled=false;$('#newBtn').hidden=false;
+  $('#status').className='status';$('#status').textContent=getKey()?'Photo ready. Tap Look it up.':'Photo ready. Add the API key in Settings to look it up, or type the details and prices yourself.';if(!getKey())manualStart()}catch(err){$('#status').textContent='Couldn\'t read that photo. Try another.'}
+  e.target.value=''};
+$('#newBtn').onclick=()=>{cur=null;res=null;photoBlob=null;photoB64='';thumb='';$('#photo').hidden=true;$('#snapBox').hidden=false;$('#details').hidden=true;$('#lookBtn').disabled=true;$('#newBtn').hidden=true;$('#hint').value='';$('#status').textContent='';$('#samplePick').value='';renderAnswer();renderMathTabs();window.scrollTo(0,0)};
+function manualStart(){cur={name:$('#hint').value.trim()||'New item',brand:'',model:'',cond:'',cost:S.cost,ship:8,size:'M',comps:[20,25,30],compShip:8,src:'edited',thumb};fillForm();recompute()}
+
+const KEY_LS='carousel.key';
+const getKey=()=>{try{return localStorage.getItem(KEY_LS)||''}catch(e){return''}};
+let AI=getKey()?{api:true}:null;
+function keyStatus(){const n=usage();$('#keyInfo').textContent=(getKey()?'A key is saved on this device. ':'No key yet. Lookups are off until you add one. ')+n+' lookup'+(n===1?'':'s')+' this month on this device.';
+  if(!cur&&!$('#status').classList.contains('busy'))$('#status').textContent=getKey()?'':'Add the company\'s Claude API key in Settings to turn on photo lookups. Samples work without it.'}
+function usage(add){const k='carousel.usage.'+new Date().toISOString().slice(0,7);let n=0;try{n=+localStorage.getItem(k)||0;if(add){n++;localStorage.setItem(k,n)}}catch(e){}return n}
+async function claudeCall(content,maxUses){const key=getKey();if(!key)throw{code:'nokey'};
+  const tools=maxUses?[{type:'web_search_20250305',name:'web_search',max_uses:maxUses,...(S.scope==='web'?{}:{allowed_domains:['ebay.com']})}]:undefined;
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:S.model||'claude-sonnet-5-5',max_tokens:2000,...(tools?{tools}:{}),messages:[{role:'user',content}]})});
+  let j=null;try{j=await r.json()}catch(e){}
+  if(!r.ok)throw{code:r.status===401?'badkey':r.status===429?'rate_limited':r.status===400&&j&&/credit|billing/i.test(JSON.stringify(j))?'billing':'api',message:(j&&j.error&&j.error.message)||('HTTP '+r.status)};
+  const txt=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');return txt}
+function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<=a)throw{code:'bad'};return JSON.parse(t.slice(a,b+1))}
+$('#lookBtn').onclick=async()=>{if(!getKey()){$('#status').textContent='Add the company\'s Claude API key in Settings first, or type the details yourself.';manualStart();return}
+  const btn=$('#lookBtn');btn.disabled=true;const st=$('#status');st.className='status busy';st.textContent='Looking it up and searching '+(S.scope==='web'?'the web':'eBay')+'…';
+  const prompt='You help a resale shop price a used item to sell on eBay (US). Identify the item in the photo, then search for comparable listings, preferring SOLD or completed eBay listings for the same item in similar used condition. Answer with JSON only, no other text:\n'+
+   '{"name":"short plain description","brand":"brand or empty","model":"model or empty","category":"one of: '+CATS.join(', ')+'","condition":"short note on visible condition","size":"S, M, L or XL (shelf/shipping size: S fits in a shoebox, M a carry-on, L a big box, XL furniture)","confidence":"high, medium or low","shipping":typical US shipping a buyer pays for this, as a number,"prices":[8 to 12 comparable prices in USD, item price only, as numbers],"sold":true if most prices are sold prices, false if mostly asking prices,"sources":[up to 5 objects {"title":"listing title","url":"https URL","price":number}],"note":"one short sentence"}\n'+
+   'If you cannot find enough listings, add your best estimates to reach 8 prices and say so in note. Staff note about the item: '+JSON.stringify($('#hint').value.trim().slice(0,200)||'none');
+  const content=[];if(photoB64)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:photoB64}});content.push({type:'text',text:prompt});
+  try{const out=parseJSON(await claudeCall(content,5));usage(true);keyStatus();
+    const prices=(Array.isArray(out.prices)?out.prices:[]).map(Number).filter(x=>isFinite(x)&&x>0).slice(0,20);if(prices.length<2)throw{code:'bad'};
+    const ship=Number(out.shipping),sh=isFinite(ship)&&ship>=0?Math.min(200,ship):8;
+    const sources=(Array.isArray(out.sources)?out.sources:[]).filter(x=>x&&/^https:\/\//.test(String(x.url||''))).slice(0,5).map(x=>({title:String(x.title||'Listing').slice(0,120),url:String(x.url),price:Number(x.price)}));
+    cur={name:String(out.name||'Item').slice(0,80),brand:String(out.brand||'').slice(0,60),model:String(out.model||'').slice(0,60),cond:String(out.condition||'').slice(0,120),cost:S.cost,ship:sh,
+      size:['S','M','L','XL'].includes(out.size)?out.size:'M',comps:prices,compShip:sh,src:'claude',thumb,conf:String(out.confidence||''),sold:!!out.sold,sources,note:String(out.note||'').slice(0,200)};
+    st.className='status';st.textContent='Found: '+cur.name+(cur.conf?' ('+cur.conf+' confidence)':'')+'. Check the details, add your cost, and adjust anything that\'s off.';fillForm();recompute()}
+  catch(e){st.className='status';const c=e&&e.code;st.textContent=c==='badkey'?'The API key was rejected. Check it in Settings.':c==='billing'?'The Claude API account needs credit or a payment method (Claude Console → Billing).':c==='rate_limited'?'Too many lookups right now. Wait a minute and try again.':'The lookup didn\'t work this time'+(e&&e.message?' ('+e.message+')':'')+'. Try again, add a hint, or type the details yourself.'}
+  btn.disabled=false};
+const SAMPLES=[{name:'Noise-cancelling headphones',brand:'Sony',model:'WH-1000XM4',cond:'Light wear on ear pads, case included',ship:12,size:'S',comps:[92,98,105,110,115,118,122,128,135,149]},
+ {name:'Denim jeans',brand:"Levi's",model:'501, 32x30',cond:'Good, slight fading',ship:7,size:'S',comps:[14,16,18,19,22,24,25,28,32]},
+ {name:'Multi-tool',brand:'Leatherman',model:'Wave+',cond:'Used, all tools work',ship:6,size:'S',comps:[48,52,55,58,60,62,65,70,74]},
+ {name:'Carry-on suitcase',brand:'Samsonite',model:'Freeform 21"',cond:'Scuffs on shell, wheels fine',ship:25,size:'L',comps:[45,52,58,60,65,72,79,85,95]},
+ {name:'Camping chair',brand:'Coleman',model:'Portable Quad',cond:'Good',ship:18,size:'M',comps:[12,15,18,20,22,24,28]}];
+$('#samplePick').innerHTML+=SAMPLES.map((s,i)=>'<option value="'+i+'">'+esc(s.brand+' '+s.model+' · '+s.name)+'</option>').join('');
+$('#samplePick').onchange=e=>{const s=SAMPLES[+e.target.value];if(!s)return;cur={...JSON.parse(JSON.stringify(s)),cost:S.cost,compShip:s.ship,src:'sample',thumb:''};$('#newBtn').hidden=false;
+  $('#status').className='status';$('#status').textContent='Sample loaded. Change the cost or shipping to see the price move.';fillForm();recompute()};
+
+/* ---------- list (saved to your account) ---------- */
+let LIST=null;
+function listChanged(){renderList();renderSpace();const nc=list.filter(r=>r.ts>(S.lastCopied||0)).length;$('#listN').hidden=!nc;$('#listN').textContent=nc}
+function addToList(){if(!cur||!res)return;const b=res.best,id='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const drops=b.sch.filter((x,i)=>i>0&&x.j!==b.sch[i-1].j).map(x=>'wk '+x.wk+': '+money(x.p)).join('; ');
+  const row={ts:Date.now(),name:cur.name,brand:cur.brand,model:cur.model,cond:cur.cond,size:cur.size,cost:cur.cost,ship:cur.ship,price:b.p0,low:res.range[0],high:res.range[1],fast:res.fast?res.fast.p:null,
+    profit:Math.round(b.val*100)/100,p2:Math.round(res.p2*100),plan:drops||'no discount needed',comps:median(cur.comps),status:'listed',thumb:cur.thumb||''};
+  if(LIST){LIST.doc(id).set(row).then(()=>toast('Added to your list'),()=>toast('Couldn\'t save. Try again.'))}else{list.unshift({id,...row});saveLocal();toast('Added to your list');listChanged()}}
+function renderList(){const T=$('#listTbl');$('#listInfo').textContent=list.length?list.length+' item'+(list.length>1?'s':'')+' · '+list.filter(r=>r.status==='listed').length+' still for sale':'';
+  if(!list.length){T.innerHTML='<tr><td class="empty">Nothing yet. Price an item on Home and tap Add to my list.</td></tr>';return}
+  T.innerHTML='<thead><tr><th></th><th>Item</th><th class="n">Price</th><th class="n hide-s">Range</th><th class="hide-s">Discounts</th><th class="n hide-s">Profit</th><th>Status</th><th></th></tr></thead><tbody>'+
+   list.map(r=>'<tr><td>'+(r.thumb&&r.thumb.startsWith('data:image/')?'<img class="thumb" src="'+esc(r.thumb)+'" alt="">':'')+'</td><td><b>'+esc(r.name)+'</b><div class="mut" style="font-size:12px">'+esc([r.brand,r.model].filter(Boolean).join(' '))+(r.ts>(S.lastCopied||0)?' <span class="warn">· not copied</span>':'')+'</div></td><td class="n" style="font-weight:800">'+money(r.price)+'</td><td class="n hide-s">'+money(r.low)+'–'+money(r.high)+'</td><td class="hide-s" style="font-size:13px">'+esc(r.plan)+'</td><td class="n hide-s">'+k$(r.profit)+'</td><td><button class="pill'+(r.status==='sold'?' sold':'')+'" data-st="'+esc(r.id)+'">'+(r.status==='sold'?'Sold':'For sale')+'</button></td><td><button class="pill" data-rm="'+esc(r.id)+'" aria-label="Remove '+esc(r.name)+'">×</button></td></tr>').join('')+'</tbody>';
+  T.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const r=list.find(x=>x.id===b.dataset.st);const ns=r.status==='sold'?'listed':'sold';if(LIST)LIST.doc(r.id).update({status:ns}).catch(()=>toast('Couldn\'t save'));else{r.status=ns;saveLocal();listChanged()}});
+  T.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const r=list.find(x=>x.id===b.dataset.rm);if(!r)return;if(LIST)LIST.doc(r.id).delete().catch(()=>toast('Couldn\'t remove'));else{list=list.filter(x=>x!==r);saveLocal();listChanged()}})}
+$('#copyBtn').onclick=()=>{if(!list.length){toast('Nothing to copy yet');return}
+  const H=['Date','Item','Brand','Model','Condition','Size','Your cost','Buyer shipping','List price','Good range low','Good range high','Sell-fast price','Expected profit','Chance sold in 2 wks','Discount plan','Market middle','Status'];
+  const c=v=>String(v??'').replace(/[\t\n\r]+/g,' ');
+  const lines=[H.join('\t')].concat(list.slice().reverse().map(r=>[new Date(r.ts).toLocaleDateString(),r.name,r.brand,r.model,r.cond,r.size,r.cost,r.ship,r.price,r.low,r.high,r.fast??'',r.profit,r.p2+'%',r.plan,r.comps,r.status==='sold'?'Sold':'For sale'].map(c).join('\t')));
+  (navigator.clipboard?navigator.clipboard.writeText(lines.join('\n')):Promise.reject()).then(()=>{S.lastCopied=Date.now();saveSettings();listChanged();toast('Copied. Paste into cell A1 in Excel');$('#copyInfo').textContent='Last copied '+new Date().toLocaleString()},()=>toast('Copy didn\'t work in this view'))};
+
+/* ---------- math tabs ---------- */
+function renderMathTabs(){renderCurve();renderWhatIf();renderFast();renderSpace()}
+function axis(W,H,pl,pr,pt,pb){return{iw:W-pl-pr,ih:H-pt-pb}}
+function renderCurve(){const svgA=$('#cdf'),svgB=$('#prof');if(!res){$('#curveLead').textContent='Price an item on Home first.';svgA.innerHTML='';svgB.innerHTML='';$('#fitEq').textContent='';$('#profEq').textContent='';return}
+  $('#curveLead').textContent='For '+cur.name+'. Prices here include the buyer\'s shipping, since buyers compare totals.';drawCurves()}
+function drawCurves(){if(!res)return;const svgA=$('#cdf'),svgB=$('#prof');const f=res.m.fit,ship=cur.compShip??cur.ship;
+  {const W=svgA.clientWidth,H=svgA.clientHeight;if(W){const pl=40,pr=10,pt=10,pb=30,{iw,ih}=axis(W,H,pl,pr,pt,pb),xs=f.pts.map(p=>p[0]),lo=Math.min(...xs)*.75,hi=Math.max(...xs)*1.2,x=v=>pl+iw*(v-lo)/(hi-lo),y=v=>pt+ih*(1-v);
+    let s='';[0,.5,1].forEach(v=>s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(pl-6)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="12" fill="var(--mut)">'+v*100+'%</text>');
+    for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;s+='<text x="'+x(v)+'" y="'+(H-10)+'" text-anchor="middle" font-size="12" fill="var(--mut)">$'+Math.round(v)+'</text>'}
+    let d='';for(let k=0;k<=80;k++){const v=lo+(hi-lo)*k/80;d+=(k?'L':'M')+x(v)+' '+y(f.F(v))}s+='<path d="'+d+'" fill="none" stroke="var(--red)" stroke-width="3"/>';
+    f.pts.forEach(p=>s+='<circle cx="'+x(p[0])+'" cy="'+y(p[1])+'" r="4.5" fill="var(--ink)"/>');
+    const me=res.best.p0+cur.ship;s+='<line x1="'+x(me)+'" x2="'+x(me)+'" y1="'+pt+'" y2="'+(pt+ih)+'" stroke="var(--ink)" stroke-dasharray="4 4"/>';svgA.innerHTML=s}}
+  $('#fitEq').innerHTML='Share of listings cheaper than a total of $x = 1 ÷ (1 + e<sup>−(ln x − '+f.mu.toFixed(2)+') ÷ '+f.sig.toFixed(2)+'</sup>) · R² = '+f.r2.toFixed(2)+'. Weekly sale chance = '+S.w+'% × (1 − that share). Dashed line: your price + shipping.';
+  {const W=svgB.clientWidth,H=svgB.clientHeight;if(W){const pl=50,pr=10,pt=12,pb=30,{iw,ih}=axis(W,H,pl,pr,pt,pb),g=res.grid,ps=g.map(z=>z.p),vs=g.map(z=>z.r.val),lo=Math.min(...ps),hi=Math.max(...ps),vlo=Math.min(0,...vs),vhi=Math.max(...vs)*1.15||1,x=v=>pl+iw*(v-lo)/(hi-lo),y=v=>pt+ih*(1-(v-vlo)/(vhi-vlo));
+    let s='';[vlo,(vlo+vhi)/2,vhi].forEach(v=>s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(pl-6)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="12" fill="var(--mut)">'+k$(v)+'</text>');
+    if(vlo<0)s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(0)+'" y2="'+y(0)+'" stroke="var(--mut)"/>';
+    for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;s+='<text x="'+x(v)+'" y="'+(H-10)+'" text-anchor="middle" font-size="12" fill="var(--mut)">$'+Math.round(v)+'</text>'}
+    s+='<rect x="'+x(res.range[0])+'" y="'+pt+'" width="'+Math.max(2,x(res.range[1])-x(res.range[0]))+'" height="'+ih+'" fill="var(--red)" opacity=".1"/>';
+    s+='<polyline points="'+g.map(z=>x(z.p)+','+y(z.r.val)).join(' ')+'" fill="none" stroke="var(--ink)" stroke-width="2.5"/>';
+    const b=res.best;s+='<circle cx="'+x(b.p0)+'" cy="'+y(b.val)+'" r="7" fill="var(--red)"/>';svgB.innerHTML=s}}
+  $('#profEq').textContent='Peak: start at '+money(res.best.p0)+' for '+k$(res.best.val)+' expected profit. The shaded band earns within $2 (or 5%) of the peak.'}
+function renderWhatIf(){if(!res){$('#wiLead').textContent='Price an item on Home first.';$('#wiBody').innerHTML='';return}
+  $('#wiLead').textContent='Sensitivity analysis (Ch 8) for '+cur.name+': how far things can move before the best price changes.';
+  const base=cur,run=ch=>{const it={...base,...ch};const r=optimize(it);return r?{p:r.best.p0,v:r.best.val}:null};
+  const rows=[['Your cost','cost',[-.5,-.25,0,.25,.5].map(f=>Math.max(0,Math.round(base.cost*(1+f)*100)/100))],['Buyer shipping','ship',[0,.5,1,1.5,2].map(f=>Math.round(base.ship*f*100)/100)],['Market prices','scale',[.8,.9,1,1.1,1.2]]];
+  const tbl=rows.map(([lab,key,vals])=>'<h3>'+lab+'</h3><div class="scroll"><table><thead><tr><th>'+lab+'</th>'+vals.map(v=>'<th class="n">'+(key==='scale'?Math.round(v*100)+'%':money(v))+'</th>').join('')+'</tr></thead><tbody>'+
+    (()=>{const out=vals.map(v=>key==='scale'?run({comps:base.comps.map(p=>p*v)}):run({[key]:v}));return '<tr><td>Best price</td>'+out.map((o,i)=>'<td class="n'+((key==='scale'?vals[i]===1:vals[i]===base[key])?' best':'')+'">'+(o?money(o.p):'—')+'</td>').join('')+'</tr><tr><td>Expected profit</td>'+out.map(o=>'<td class="n">'+(o?k$(o.v):'—')+'</td>').join('')+'</tr>'})()+'</tbody></table></div>').join('');
+  $('#wiBody').innerHTML='<div class="kv"><div>Best price<b>'+money(res.best.p0)+'</b></div><div>Any price in this range is within $2 of best<b>'+money(res.range[0])+'–'+money(res.range[1])+'</b></div></div><p style="margin:6px 0 0">So round to a clean number anywhere in that range. You lose almost nothing.</p>'+tbl+
+   '<p class="note">Each table reruns the whole optimization with one number changed, like a one-way parameter analysis report. Red is today\'s value.</p>'}
+function renderFast(){const B=$('#fastBody');if(!res){B.innerHTML='<p class="mut">Price an item on Home first.</p>';return}
+  const m=res.m,pct=Math.min(99,Math.max(10,+$('#fPct').value||80)),days=Math.min(84,Math.max(7,+$('#fDays').value||14));S.fastPct=pct;S.fastDays=days;const f=sellFast(cur,m,pct,days);res.fast=f;
+  if(!f){B.innerHTML='<p class="warn">No price reaches a '+pct+'% chance within '+days+' days with these settings. Try a lower chance or a longer deadline.</p>';return}
+  const lost=res.best.val-f.v;
+  B.innerHTML='<div class="tag"><div style="font-size:15px;color:var(--mut)">To sell within '+days+' days, '+pct+'% of the time</div><span class="big">'+money(f.p)+'</span><div class="kv"><div>Chance it sells in time<b>'+Math.round(f.P*100)+'%</b></div><div>Expected profit<b>'+k$(f.v)+'</b></div><div>Given up vs best plan<b>'+k$(Math.max(0,lost))+'</b></div></div></div>'+
+   '<p style="margin-top:12px">The constraint: chance sold within '+f.n+' week'+(f.n>1?'s':'')+' = 1 − (1 − weekly chance)<sup>'+f.n+'</sup> ≥ '+pct+'%. Among all prices that meet it, this one makes the most money.</p><p class="note">Use this when you need the shelf space or the cash sooner. The '+k$(Math.max(0,lost))+' is the price of speed.</p>';
+  renderAnswerFastOnly()}
+function renderAnswerFastOnly(){if($('#v-home').hidden||!res)return;renderAnswer()}
+$('#fPct').addEventListener('input',renderFast);$('#fDays').addEventListener('input',renderFast);
+function renderSpace(){const B=$('#spaceBody'),perSqftMo=(S.rent+S.util)/Math.max(1,S.sqft),perSqftWk=perSqftMo/30*7;
+  const unsold=list.filter(r=>r.status==='listed'),used=unsold.reduce((a,r)=>a+(S.size[r.size]||3),0),pct=Math.min(100,used/S.sqft*100);
+  const earn=unsold.length?unsold.reduce((a,r)=>a+Math.max(0,r.profit),0)/unsold.reduce((a,r)=>a+(S.size[r.size]||3)*Math.max(1,(1-r.p2/100)*S.weeks+1),0):null;
+  const rank=unsold.map(r=>({r,v:Math.max(0,r.profit)/((S.size[r.size]||3)*S.weeks)})).sort((a,b)=>a.v-b.v).slice(0,5);
+  B.innerHTML='<div class="kv"><div>Rent + utilities<b>'+k$(S.rent+S.util)+'/mo</b></div><div>Per sq ft<b>'+money(perSqftMo)+'/mo</b></div><div>Per sq ft per week<b>'+money(perSqftWk)+'</b></div></div>'+
+   '<h3>Shelf cost by size</h3><div class="scroll"><table><thead><tr><th>Size</th><th class="n">Sq ft</th><th class="n">Per week</th><th class="n">Over '+S.weeks+' weeks</th></tr></thead><tbody>'+SIZES.map(([k,l])=>'<tr><td>'+l+'</td><td class="n">'+S.size[k]+'</td><td class="n">'+money(perSqftWk*S.size[k])+'</td><td class="n">'+money(perSqftWk*S.size[k]*S.weeks)+'</td></tr>').join('')+'</tbody></table></div>'+
+   '<h3>Space used by items for sale</h3><div class="meter" aria-hidden="true"><i style="width:'+pct.toFixed(1)+'%"></i></div><p style="margin:0">'+Math.round(used)+' of '+S.sqft+' sq ft ('+pct.toFixed(0)+'%) · '+unsold.length+' item'+(unsold.length===1?'':'s')+' on your list still for sale.</p>'+
+   '<h3>What your space is worth (shadow price)</h3>'+(earn==null?'<p class="mut">Add items to your list to see this.</p>':
+    '<div class="kv"><div>Your items earn about<b>'+money(earn)+'</b>per sq ft per week</div><div>Space costs<b>'+money(perSqftWk)+'</b>per sq ft per week</div></div><p>'+(earn>perSqftWk?'Each square foot earns more than it costs. When the floor fills up, one more square foot would be worth about <b>'+money(earn)+'</b> a week, so <b>extra space could pay for itself</b>. Discount the slowest items first to make room.':'Your items earn less per square foot than the space costs. Price to sell faster, or use less space.')+'</p>'+
+    (pct<80?'<p class="mut" style="font-size:14px">Right now you\'re using '+pct.toFixed(0)+'% of the space, so it isn\'t a bottleneck yet. Rent is a fixed cost until the floor fills up.</p>':'<p class="warn">You\'re over 80% full. Space is now a real constraint.</p>'))+
+   (rank.length?'<h3>Make room: lowest earners per sq ft</h3><div class="scroll"><table><thead><tr><th>Item</th><th class="n">Sq ft</th><th class="n">Earns / sq ft / wk</th></tr></thead><tbody>'+rank.map(x=>'<tr><td>'+esc(x.r.name)+'</td><td class="n">'+(S.size[x.r.size]||3)+'</td><td class="n">'+money(x.v)+'</td></tr>').join('')+'</tbody></table></div>':'')+
+   '<p class="note">The shadow price is how much profit one more square foot would bring: your items\' expected profit divided by the space and time they take. Compare it to what a square foot costs to decide whether more space is worth renting.</p>'}
+
+/* ---------- settings ---------- */
+const SF=[['#sRent','rent'],['#sUtil','util'],['#sSqft','sqft'],['#sFee','fee'],['#sOrder','order'],['#sTax','tax'],['#sW','w'],['#sWeeks','weeks'],['#sHold','hold'],['#sSalv','salv'],['#sCost','cost']];
+$('#sizeInputs').innerHTML=SIZES.map(([k,l])=>'<div><label for="sz'+k+'">'+l+'</label><input id="sz'+k+'" type="number" min="0.1" step="0.5" inputmode="decimal"></div>').join('');
+function fillSettings(){$('#sModel').value=S.model||'claude-sonnet-5-5';$('#sScope').value=S.scope||'ebay';$('#sKey').value=getKey()?'••••••••••••':'';keyStatus();SF.forEach(([id,k])=>$(id).value=S[k]);SIZES.forEach(([k])=>$('#sz'+k).value=S.size[k])}
+function readSettings(){SF.forEach(([id,k])=>{const v=parseFloat($(id).value);if(isFinite(v)&&v>=0)S[k]=v});S.weeks=Math.max(2,Math.min(26,Math.round(S.weeks)));S.hold=Math.max(0,Math.min(8,Math.round(S.hold)));S.sqft=Math.max(1,S.sqft);S.w=Math.max(5,Math.min(95,S.w));
+  SIZES.forEach(([k])=>{const v=parseFloat($('#sz'+k).value);if(isFinite(v)&&v>0)S.size[k]=v})}
+SF.map(x=>x[0]).concat(SIZES.map(([k])=>'#sz'+k)).forEach(id=>$(id).addEventListener('change',()=>{readSettings();saveSettings();if(cur)recompute();renderSpace();toast('Settings saved')}));
+$('#sModel').onchange=e=>{S.model=e.target.value;saveSettings();toast('Settings saved')};$('#sScope').onchange=e=>{S.scope=e.target.value;saveSettings();toast('Settings saved')};
+$('#sKey').addEventListener('change',e=>{const v=e.target.value.trim();if(!v||/^•+$/.test(v))return;try{localStorage.setItem(KEY_LS,v)}catch(err){}e.target.value='••••••••••••';AI={api:true};keyStatus();toast('Key saved on this device')});
+$('#forgetKey').onclick=()=>{try{localStorage.removeItem(KEY_LS)}catch(e){}$('#sKey').value='';AI=null;keyStatus();toast('Key removed')};
+$('#testKey').onclick=async()=>{const i=$('#keyInfo');i.textContent='Testing…';try{const t=await claudeCall([{type:'text',text:'Reply with the single word OK.'}],0);i.textContent=/ok/i.test(t)?'Connected. The key works.':'Connected, but got an unexpected reply.'}catch(e){i.textContent=e.code==='nokey'?'Add a key first.':e.code==='badkey'?'That key was rejected.':e.code==='billing'?'The API account needs credit or a payment method.':'Couldn\'t connect: '+(e.message||'network error')}};
+$('#resetBtn').onclick=()=>{const lc=S.lastCopied;S=JSON.parse(JSON.stringify(DEF));S.lastCopied=lc;fillSettings();saveSettings();if(cur)recompute();renderSpace();toast('Back to defaults')};
+let SETDOC=null,saveH=0;
+function saveSettings(){clearTimeout(saveH);saveH=setTimeout(()=>{const body=JSON.parse(JSON.stringify(S));if(SETDOC)SETDOC.set(body).catch(()=>{});else try{localStorage.setItem('snap.settings',JSON.stringify(body))}catch(e){}},500)}
+function saveLocal(){try{localStorage.setItem('snap.list',JSON.stringify(list))}catch(e){}}
+
+/* ---------- storage: your account if available, else this browser ---------- */
+function useLocal(){try{const s=JSON.parse(localStorage.getItem('snap.settings')||'null');if(s)S={...S,...s,size:{...S.size,...(s.size||{})}};list=JSON.parse(localStorage.getItem('snap.list')||'[]')}catch(e){}
+  $('#saveNote').textContent='Your list is saved on this device only. Copy it to Excel regularly. Clearing browser data or switching phones starts a new list.';fillSettings();listChanged()}
+useLocal();
+fillSettings();listChanged();
+
+/* ---------- tabs ---------- */
+function route(){const h=(location.hash.slice(1)||'home');const v=['home','list','curve','whatif','fast','space','settings'].includes(h)?h:'home';
+  $$('.view').forEach(x=>x.hidden=x.id!=='v-'+v);$$('.tabs a').forEach(a=>{if(a.dataset.t===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(v==='curve')drawCurves();if(v==='home')renderAnswer();window.scrollTo(0,0)}
+addEventListener('hashchange',route);route();
+const ro=new ResizeObserver(()=>drawCurves());ro.observe($('#cdf'));ro.observe($('#prof'));
+}
+</script>
+</body>
+</html>
